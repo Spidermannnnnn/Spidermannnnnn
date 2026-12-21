@@ -1,0 +1,50 @@
+# === 依赖/虚拟环境 ===
+.venv/
+venv/
+node_modules/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# === 敏感 ===
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+
+# === 产物/大文件/媒体 ===
+tmp_render/
+output_drama/
+.data/
+shots/
+uploads/
+storage/
+models/
+logs/
+*.log
+*.err
+dist/
+build/
+*.mp4
+*.mp3
+*.wav
+*.png
+*.jpg
+*.jpeg
+*.gif
+
+# === 历史遗留/归档(不入库) ===
+attic/
+_快照_*/
+*.bak_*
+*.bak_ok
+_*.py
+
+# === 本机/IDE ===
+.vscode/
+.idea/
+.workbuddy/
+Thumbs.db
+.DS_Store
