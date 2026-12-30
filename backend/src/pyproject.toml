@@ -1,0 +1,9 @@
+[project]
+name = "ai-drama-backend"
+version = "0.1.0"
+
+[tool.uv]
+python = "3.11"
+
+[tool.poetry]
+packages = [{include = "src"}]

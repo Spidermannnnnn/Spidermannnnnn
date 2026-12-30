@@ -1,0 +1,13 @@
+[
+  {
+    "id": 1,
+    "code": "personal_manual",
+    "is_active": true,
+    "config": {
+      "tips": "请严格按订单显示的含尾数金额转账，尾数用于自动对账",
+      "max_amount": 5000,
+      "qrcode_url": "/storage/qrcode/wechat_personal.png",
+      "pay_account": "扫码转账"
+    }
+  }
+]

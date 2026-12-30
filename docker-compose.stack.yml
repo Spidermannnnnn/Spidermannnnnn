@@ -1,0 +1,177 @@
+# 六服务容器栈（对齐现役 NSSM 六项：Api / Celery / Postgres / Redis / MinIO / MediaMtx）。
+# 用法：
+#   docker compose -f docker-compose.stack.yml up -d postgres redis minio mediamtx
+#   docker compose -f docker-compose.stack.yml up -d api celery
+#   查看日志： docker compose -f docker-compose.stack.yml logs -f api
+# 说明：
+#   - 解释器与依赖全在后端镜像内，不依赖宿主机 .venv。
+#   - 数据库迁移在 api 启动前执行 `alembic upgrade head`；不再使用 create_all 梭子。
+#   - 容器内互联用服务名（postgres / redis / minio / mediamtx）；宿主端口映射见各服务 ports。
+#   - 现役本地 PG/Redis/MinIO/MediaMtx 仍占 5434/6379/9000/1935；切容器前先停本地二进制，
+#     或把下方宿主端口改成不冲突的高位端口。
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: ai_drama_pg
+    environment:
+      POSTGRES_USER: ${DB_USER:-drama_app}
+      POSTGRES_PASSWORD: ${DB_PASS:-dh_saas}
+      POSTGRES_DB: ${DB_NAME:-dh_saas}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    ports:
+      - "5434:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-drama_app} -d ${DB_NAME:-dh_saas}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - drama
+
+  redis:
+    image: redis:7-alpine
+    container_name: ai_drama_redis
+    command: ["redis-server", "--save", "60", "1"]
+    volumes:
+      - redis_data:/data
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - drama
+
+  minio:
+    image: minio/minio
+    container_name: ai_drama_minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-admin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-admin123}
+    volumes:
+      - minio_data:/data
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - drama
+
+  mediamtx:
+    image: mediamtx/mediamtx:latest
+    container_name: ai_drama_mediamtx
+    command: ["/config/mediamtx.yml"]
+    volumes:
+      - ./backend/mediamtx.yml:/config/mediamtx.yml:ro
+    ports:
+      - "1935:1935"   # RTMP
+      - "8554:8554"   # RTSP
+      - "8888:8888"   # HLS
+      - "8889:8889"   # WebRTC
+      - "9997:9997"   # API
+    restart: unless-stopped
+    networks:
+      - drama
+
+  api:
+    build: ./backend
+    container_name: ai_drama_api
+    env_file:
+      - ./backend/.env
+    environment:
+      ENV: ${ENV:-development}
+      DEBUG: ${DEBUG:-true}
+      # 容器内连接指向服务名，覆盖宿主机 127.0.0.1
+      DB_DRIVER: postgresql+asyncpg
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_USER: ${DB_USER:-drama_app}
+      DB_PASS: ${DB_PASS:-dh_saas}
+      DB_NAME: ${DB_NAME:-dh_saas}
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      MINIO_ENDPOINT: minio:9000
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-admin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-admin123}
+      MINIO_PUBLIC_BASE: /storage
+      OUTPUT_ROOT: /app/output_drama
+      UPLOAD_DIR: /app/uploads
+    command: >
+      sh -c "alembic upgrade head &&
+      uvicorn src.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips '*'"
+    volumes:
+      - output_data:/app/output_drama
+      - uploads_data:/app/uploads
+      - tmp_render_data:/app/tmp_render
+    ports:
+      - "8100:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - drama
+
+  celery:
+    build: ./backend
+    container_name: ai_drama_celery
+    env_file:
+      - ./backend/.env
+    environment:
+      ENV: ${ENV:-development}
+      DB_DRIVER: postgresql+asyncpg
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_USER: ${DB_USER:-drama_app}
+      DB_PASS: ${DB_PASS:-dh_saas}
+      DB_NAME: ${DB_NAME:-dh_saas}
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      MINIO_ENDPOINT: minio:9000
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-admin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-admin123}
+      OUTPUT_ROOT: /app/output_drama
+      UPLOAD_DIR: /app/uploads
+    command: ["celery", "-A", "src.core.celery_app", "worker", "-P", "threads", "-c", "3", "-l", "info", "--without-gossip", "--without-mingle"]
+    volumes:
+      - output_data:/app/output_drama
+      - uploads_data:/app/uploads
+      - tmp_render_data:/app/tmp_render
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - drama
+
+volumes:
+  pg_data:
+  redis_data:
+  minio_data:
+  output_data:
+  uploads_data:
+  tmp_render_data:
+
+networks:
+  drama:
+    driver: bridge

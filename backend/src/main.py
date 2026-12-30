@@ -428,7 +428,7 @@ app.include_router(material_router, prefix="/api/v1")
 app.include_router(tts_router, prefix="/api/v1")
 app.include_router(avatar_rtc_router, prefix="/api/v1")
 app.include_router(cdn_security_router, prefix="/api/v1")
-app.include_router(plan_recharge_router, prefix="/api/v1/plan")
+# app.include_router(plan_recharge_router, prefix="/api/v1/plan")
 app.include_router(audit_router, prefix="/api/v1")
 app.include_router(production_router)                      # 自带 /api/v1/production
 app.include_router(workflow_router)                         # 自带 /api/v1/workflow
@@ -479,6 +479,22 @@ async def healthz_ready():
         return JSONResponse(status_code=503, content={"status": "degraded", "problems": problems})
     return {"status": "ready"}
 
+@app.get("/healthz/scheduler")
+async def healthz_scheduler():
+    """调度器存活探针: 租约 sched:leader 无主 = 回收器没跑。
+
+    不摸 DB, 只读 Redis 租约。挂了回 503, 给 nginx/巡检用。
+    """
+    from fastapi.responses import JSONResponse as _JR
+    try:
+        from src.core.sched_probe import alive as _al
+        d = await _al()
+    except Exception as _e:  # noqa: BLE001
+        d = {"alive": False, "leader": None,
+             "hint": f"探针失败 {type(_e).__name__}: {_e}"[:200]}
+    if not d.get("alive"):
+        return _JR(status_code=503, content={"status": "down", **d})
+    return {"status": "up", **d}
 
 @app.get("/healthz/capacity")
 async def healthz_capacity():
@@ -538,3 +554,6 @@ async def healthz_capacity():
 @app.get("/")
 async def root():
     return {"msg": "AI短剧SaaS backend ok"}
+
+from src.routers.finance_report import router as finance_router
+app.include_router(finance_router)

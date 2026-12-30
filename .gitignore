@@ -1,50 +1,185 @@
-# === 依赖/虚拟环境 ===
+# ??
+.env
+.env.*
+!.env.example
+.tk*
+.tok*
+login.json
+*.key
+*.crt
+*.p12
+*.pem
+
+# ?????
+*.dump
+*.sql
+*.db
+
+# ?????????
 .venv/
 venv/
 node_modules/
 __pycache__/
-*.pyc
 .pytest_cache/
+.mypy_cache/
 
-# === 敏感 ===
-.env
-.env.*
-!.env.example
+# ?????
+*.log
+_*.mp4
+_*.wav
+_*.mp3
+attic/
+_attic/
+.scratch/
+.workbuddy/
+.vscode/
+.data/
+
+# ???????
+_??_*/
+_bak_*/
+_backup_*/
+backup_*/
+
+# 备份文件（任何形态）
+*.bak
+*.bak.*
+*.BAK*
+*.broken*
+*.pre_p0
+
+env.local
+env.*
+*.pem
+certs/
+
+
+# 遗留脚本(含硬编码 DSN)
+backend/scripts/_legacy_oneoff/
+backend/src/_archive_dead/
+backend/src/migrate_to_container.py
+# 凭据与临时件 (2026-12-29)
+tools/_login.txt
+tools/_*.json
+tools/_*.txt
 *.pem
 *.key
-*.p12
 
-# === 产物/大文件/媒体 ===
-tmp_render/
-output_drama/
-.data/
-shots/
-uploads/
-storage/
-models/
-logs/
+# ===== MediaMTX 证书与配置备份 =====
+*.crt
+*.cer
+*.der
+*.BEFORE_*
+*.BLACKWORK_*
+mediamtx.yml.*
 *.log
+*.log.bak*
+
+# ===== 严格补齐: 签名密钥 + 双后缀日志 =====
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.mobileprovision
+*.provisionprofile
+*.log.*
 *.err
-dist/
-build/
+*.out
+logs/
+backend/logs/
+unpackage/
+
+# ===== 大文件与生成产物 (不进代码仓) =====
+*.gguf
+*.ggml
+*.safetensors
+*.bin
+*.onnx
+*.pt
+*.ckpt
+tools/models/
+# models/  <- 已移除: 会误伤 backend/src/db/models/
+*.exe
+*.dll
+*.zip
+*.7z
+*.rar
+tools/mediamtx/*.log
+output_drama/
+outputs/
+backend/output_drama/
+backend/outputs/
+frontend/public/media/
+uploads/
+backend/uploads/
 *.mp4
-*.mp3
+*.mov
+*.avi
 *.wav
-*.png
-*.jpg
-*.jpeg
-*.gif
+*.mp3
+shots/
+assets/shots/
+storage/
+tmp/
+temp/
 
-# === 历史遗留/归档(不入库) ===
-attic/
-_快照_*/
-*.bak_*
-*.bak_ok
+# ===== 第三方发行包(由部署脚本拉取, 不入库) =====
+tools/nginx/
+tools/nssm/
+tools/mediamtx/
+nginx/
+nssm/
+mediamtx/
+
+# ===== 临时脚本与一次性产物 =====
+_*.ps1
 _*.py
+p0_*.ps1
+p0_*.cmd
+_kick_*
+_smoke.ps1
+putcov.json
+vite_proxy_snippet.txt
+*.p0
+*.p0_*
+*.pre_p0
+*.old*
+*.FIXED_*
+*.tmp
+wallet-route.tmp
 
-# === 本机/IDE ===
-.vscode/
-.idea/
-.workbuddy/
-Thumbs.db
-.DS_Store
+# ===== 重复/废弃目录 =====
+web/
+src/core/script_parse.py
+
+# ===== 测试脚本里的凭据 (一律从 env 读) =====
+# backend/tests/_tpl_callback.py  模板本身可入库, 不忽略
+backend/tests/idem_fire.ps1
+backend/tests/probe_routes.ps1
+backend/tests/chk_*.ps1
+backend/tests/*_probe*.ps*
+tools/nginx/
+tools/nssm/
+tools/mediamtx/
+tools/legacy/
+*.p0
+*.p0_*
+*.old*
+*.bak
+backend/scripts/_fix*.py
+assets/probe/
+
+# ===== 前端 api 目录残留草稿 / 双份冗余 =====
+# 前端不打包 .py, 目录下 .py 均为残留草稿
+frontend/src/api/*.py
+# 同名 .ts 为现役实现; 下列 .js 是旧版残留。
+# 保留的唯一实现: bill.js billing.js endpoints.js recharge.js tenantSub.js
+frontend/src/api/asset.js
+frontend/src/api/dashboard.js
+frontend/src/api/index.js
+frontend/src/api/live.js
+frontend/src/api/request.js
+frontend/src/api/script.js
+
+# 已废弃孤儿模块(零外部引用, 2026-12-30 剔除)
+backend\src\deps_callback.py

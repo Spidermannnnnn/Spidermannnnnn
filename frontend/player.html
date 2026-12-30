@@ -1,0 +1,48 @@
+﻿<!doctype html><html><head><meta charset="utf-8"/>
+<title>CyberVerse 直播值守台</title>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5/dist/hls.min.js"></script>
+<style>body{margin:0;background:#111;color:#eee;font:14px/1.6 Arial}
+#box{display:flex;gap:16px;padding:16px}video{width:480px;background:#000;border-radius:6px}
+input,select,button{background:#222;color:#eee;border:1px solid #444;padding:6px;border-radius:4px}
+button{background:#2d6df6;border:0;cursor:pointer}button:disabled{background:#444;cursor:not-allowed;opacity:.5}
+.err{color:#ff6b6b}.ok{color:#4ade80}</style></head><body>
+<div id="box">
+  <div><video id="v" autoplay muted controls></video><div id="st">未开播</div></div>
+  <div style="flex:1">
+    <h3>① 开播合规清单（9 字段齐了按钮才亮）</h3>
+    <p>标题 <input id="title" value="今晚 AI 短剧夜播"/><br/>
+       主播 <input id="anchor_id" value="A1001"/> 商品 <input id="product_id" value="SKU-88"/><br/>
+       类目 <input id="category" value="服饰"/> 资质 <input id="license_no" value="SJ-2026-0001"/><br/>
+       平台 <select id="platform"><option>douyin</option><option>kuaishou</option><option>wechat</option><option>self</option></select>
+       时长(分) <input id="plan_minutes" value="30" style="width:60px"/><br/>
+       话术 <input id="script" value="今晚这件外套限时特惠" style="width:92%"/><br/>
+       <label><input type="checkbox" id="ai_disclosed" checked disabled/> AI 生成标识（★ 关不掉）</label></p>
+    <button id="go">申请开播</button>
+    <pre id="out"></pre>
+    <h3>② 钱包</h3><button onclick="buy(1)">买体验档 ¥9.9/60分</button>
+    <button onclick="buy(2)">标准档 ¥89/600分</button><button onclick="buy(3)">工厂档 ¥699/6000分</button>
+    <pre id="wallet"></pre>
+  </div>
+</div>
+<script>
+const API='http://127.0.0.1:8100/api/v1';let TK=null,KEY=null;
+const ids=['title','anchor_id','product_id','category','license_no','platform','plan_minutes','script'];
+const go=document.getElementById('go'),out=document.getElementById('out');
+function form(){const o={};ids.forEach(i=>o[i]=document.getElementById(i).value);o.ai_disclosed=document.getElementById('ai_disclosed').checked;o.room_key=KEY||undefined;return o}
+function check(){const f=form();const miss=ids.filter(i=>i!=='script'&&!String(f[i]).trim());
+  go.disabled=miss.length>0;go.textContent=miss.length?`还缺 ${miss.length} 项，按钮置灰`:'✅ 申请开播';}
+ids.forEach(i=>document.getElementById(i).oninput=check);check();
+async function login(){const r=await fetch(API+'/auth/login',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'username=admin&password=admin123'});
+  if(!r.ok)throw new Error('login '+r.status);TK=(await r.json()).access_token;}
+go.onclick=async()=>{try{if(!TK)await login();
+  const r=await fetch(API+'/live/preflight',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+TK},body:JSON.stringify(form())});
+  const j=await r.json();out.textContent=JSON.stringify(j,null,2);
+  if(j.pass){KEY=j.room_key;play(j.hls_url);document.getElementById('st').innerHTML='<span class="ok">● 已开播 · AI 标识恒开</span>';}
+  else{document.getElementById('st').innerHTML='<span class="err">✋ 被拦截 '+j.reason_codes.join(',')+'</span>';}
+}catch(e){out.textContent='ERR '+e.message}};
+function play(u){const v=document.getElementById('v');if(window.Hls&&Hls.isSupported()){const h=new Hls({lowLatencyMode:true});h.loadSource(u);h.attachMedia(v);}
+  else if(v.canPlayType('application/vnd.apple.mpegurl')){v.src=u;}else{out.textContent='该浏览器不支持 HLS'}}
+async function buy(p){if(!TK)await login();
+  const r=await fetch(API+'/subscription/buy?pkg_id='+p,{method:'POST',headers:{Authorization:'Bearer '+TK}});
+  document.getElementById('wallet').textContent=JSON.stringify(await r.json(),null,2);}
+</script></body></html>

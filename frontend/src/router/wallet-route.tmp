@@ -1,0 +1,6 @@
+﻿{
+  path: '/wallet',
+  name: 'Wallet',
+  component: () => import('@/views/wallet/Wallet.vue'),
+  meta: { title: '钱包管理' }
+}

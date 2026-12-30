@@ -1,0 +1,11 @@
+__pycache__
+*.pyc
+.env
+.git
+node_modules
+dist
+
+backend/_archive_app_legacy_*/
+backend/_backup_auth_*/
+backend/_archive_dead/
+*.bak_*

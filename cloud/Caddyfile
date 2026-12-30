@@ -1,0 +1,42 @@
+# 云端入口反向代理（Caddy 自动申请 / 续期 TLS 证书）
+# 所有流量统一反代到前端容器 nginx；/api、/uploads、/storage、SPA 回退
+# 均由 frontend 容器内的 nginx.conf 分流，Caddy 不重复拆解路径。
+# 域名由环境变量 PUBLIC_DOMAIN 注入（见 docker-compose.cloud.yml）。
+
+{$PUBLIC_DOMAIN:-localhost} {
+	encode gzip zstd
+
+	# 反向代理到前端容器 nginx（内网，不暴露宿主端口）
+	reverse_proxy frontend:80 {
+		header_up X-Forwarded-Proto {scheme}
+		header_up X-Forwarded-For {remote_host}
+		header_up X-Real-IP {remote_host}
+		header_up Host {host}
+
+		# SSE / 弹幕流 / 渲染进度：关闭缓冲、逐条刷新，避免事件被攒批
+		flush_interval -1
+		health_timeout 5s
+		transport http {
+			read_timeout 300s
+			write_timeout 300s
+		}
+	}
+
+	# 安全响应头
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+
+	# 静态素材走浏览器缓存；API / SSE 不在此缓存
+	@storage path /storage/* /uploads/*
+	header @storage Cache-Control "public, max-age=86400"
+
+	log {
+		output stdout
+		format json
+	}
+}

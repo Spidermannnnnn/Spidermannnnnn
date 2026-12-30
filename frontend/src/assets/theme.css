@@ -1,0 +1,45 @@
+﻿:root {
+  --bg-page: #ffffff;
+  --bg-card: #f7f8fa;
+  --bg-panel: #fff;
+  --text-main: #1f2937;
+  --text-secondary: #6b7280;
+  --border-color: #e5e7eb;
+}
+:root.dark {
+  --bg-page: #0f172a;
+  --bg-card: #1e293b;
+  --bg-panel: #334155;
+  --text-main: #e2e8f0;
+  --text-secondary: #94a3b8;
+  --border-color: #475569;
+}
+* {
+  transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+}
+.dark-page {
+  background-color: var(--bg-page);
+  color: var(--text-main);
+  min-height: 100vh;
+}
+.dark-table :deep(.el-table) {
+  background: var(--bg-card);
+  color: var(--text-main);
+  --el-table-bg: var(--bg-card);
+  --el-table-text-color: var(--text-main);
+  --el-table-border-color: var(--border-color);
+  --el-table-header-bg-color: var(--bg-panel);
+}
+:deep(.el-card) {
+  background: var(--bg-card);
+  border-color: var(--border-color);
+  color: var(--text-main);
+}
+:deep(.el-input__wrapper),
+:deep(.el-select__wrapper) {
+  background-color: var(--bg-panel);
+  box-shadow: 0 0 0 1px var(--border-color) inset;
+}
+:deep(.el-input__inner) {
+  color: var(--text-main);
+}
