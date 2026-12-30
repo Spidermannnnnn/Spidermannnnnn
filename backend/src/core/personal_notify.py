@@ -19,7 +19,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.config import settings
 from src.core.wallet_service import credit_recharge
-from src.core.wallet_service import is_sandbox_channel
 from src.models.recharge_order import RechargeOrder
 
 TOLERANCE_SEC = 300  # 5 分钟时钟窗口
@@ -70,6 +69,9 @@ async def credit(order: RechargeOrder, db: AsyncSession, pay_method: str, txn_id
 
     本函数**不 commit**：外层回调路由以 `db.begin()` 事务包住，提交/回滚由调用方控制，
     避免函数内提前提交破坏外层事务原子性。
+
+    时序对齐网关回调：先把订单置 success 并 flush，再调 credit_recharge 入账，
+    否则资金闸门(wallet_guard)在入账瞬间读到 pending，会以非法状态拦截。
     """
     if order.status == "success":
         return True
@@ -79,18 +81,19 @@ async def credit(order: RechargeOrder, db: AsyncSession, pay_method: str, txn_id
             return False
     amt = Decimal(order.pay_tail or order.amount).quantize(Decimal("0.01"))
 
-    await credit_recharge(
-        db, tenant_id=order.tenant_id, user_id=order.user_id,
-        amount=amt, order_no=order.order_no,
-        remark=f"个人收款自动回调到账({pay_method})",
-        is_sandbox=is_sandbox_channel(),
-    )
-
+    # 🔒 先落 success（同事务内 flush），让入账前置校验读到可入账状态
     await db.execute(
         update(RechargeOrder).where(RechargeOrder.id == order.id).values(
             status="success", pay_method=pay_method,
             channel_txn_id=txn_id,
             pay_time=datetime.now(timezone.utc),
         )
+    )
+    await db.flush()
+
+    await credit_recharge(
+        db, tenant_id=order.tenant_id, user_id=order.user_id,
+        amount=amt, order_no=order.order_no,
+        remark=f"个人收款自动回调到账({pay_method})",
     )
     return True

@@ -1,4 +1,4 @@
-﻿"""支付回调验签与入账。
+"""支付回调验签与入账。
 
 - 支付宝：RSA2(SHA256withRSA) 验签
 - 微信支付 v3：平台证书验签 + APIv3 Key 解密
@@ -20,7 +20,6 @@ from sqlalchemy import update as sa_update
 
 from src.core.money import q2
 from src.core.wallet_service import credit_recharge
-from src.core.wallet_service import is_sandbox_channel
 from src.db.database import AsyncSessionLocal
 from src.models.recharge_order import RechargeOrder
 
@@ -140,7 +139,6 @@ async def credit_recharge_order(order_no: str, amount: float, pay_method: str, c
             db, tenant_id=order.tenant_id, user_id=order.user_id,
             amount=order.amount, order_no=order.order_no,
             remark="支付回调自动到账",
-            is_sandbox=is_sandbox_channel(),
         )
         try:
             await db.commit()

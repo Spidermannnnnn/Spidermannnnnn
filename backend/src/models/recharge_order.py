@@ -25,7 +25,7 @@ class RechargeOrder(Base):
 
     # —— 融合自 pay_order（方案 C 第一步补列，现役下单/回调链路暂不读写） ——
     order_type = Column(String(32), nullable=False, default="recharge", server_default="recharge")
-    channel = Column(String(32), nullable=True, default=None, server_default=None)
+    channel = Column(String(32), nullable=False, default="personal_manual", server_default="personal_manual")
     external_trade_no = Column(String(128), nullable=True)
     manual_operator_id = Column(Integer, nullable=True)
     manual_reason = Column(String(256), nullable=True)

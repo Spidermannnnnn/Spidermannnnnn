@@ -27,7 +27,6 @@ from src.core.auth import get_current_user
 from src.core.billing import tenant_of
 from src.core.money import D, q2, to_float
 from src.core.wallet_service import credit_recharge
-from src.core.wallet_service import is_sandbox_channel
 from src.db.database import AsyncSessionLocal
 from src.models.plan import Plan
 from src.models.recharge_order import RechargeOrder
@@ -102,7 +101,6 @@ async def _credit_wallet(sess: AsyncSession, tenant_id: int, user_id: int,
     nb = await credit_recharge(
         sess, tenant_id=tenant_id, user_id=user_id,
         amount=amount, order_no=order_no, remark=remark,
-        is_sandbox=is_sandbox_channel(),
     )
     return float(nb)
 

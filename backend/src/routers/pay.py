@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.auth import get_current_user
 from src.core.money import q2
-from src.core.wallet_service import credit_recharge, is_sandbox_channel
+from src.core.wallet_service import credit_recharge
 from src.db.database import AsyncSessionLocal
 from src.models_pay.pay_models import PayOrder, PayChannel, PayReconcileLog
 
@@ -236,7 +236,7 @@ async def confirm_order(req: ActionReq, db: AsyncSession = Depends(get_db),
     new_bal = await credit_recharge(
         db, tenant_id=o.tenant_id if o.tenant_id is not None else 0,
         user_id=o.user_id, amount=amt, order_no=o.order_no,
-        remark=remark, is_sandbox=is_sandbox_channel()
+        remark=remark
     )
     try:
         await db.commit()

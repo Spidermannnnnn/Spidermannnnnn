@@ -45,7 +45,7 @@ def is_sandbox_channel() -> bool:
         return provider in ("mock", "sandbox", "test")
 
 def _guess_sandbox(remark: str | None) -> bool:
-    """remark 兜底判定沙箱（过渡期用；调用方能确定时应显式传 is_sandbox）。"""
+    """⚠️ deprecated: 仅过渡期兜底, 新代码一律取 order.is_sandbox。关键词匹配会误判。"""
     if not remark:
         return False
     s = str(remark)
@@ -186,6 +186,15 @@ async def credit_recharge(
     amt = q2(amount)
     if amt <= 0:
         raise ValueError("recharge amount must be positive")
+    # 订单是唯一事实源: 不读全局配置/不猜备注
+    if is_sandbox is None and order_no:
+        from sqlalchemy import select as _s
+        from src.models.recharge_order import RechargeOrder
+        _sb = await db.scalar(
+            _s(RechargeOrder.is_sandbox).where(RechargeOrder.order_no == order_no)
+        )
+        if _sb is not None:
+            is_sandbox = bool(_sb)
     return await apply_wallet(
         db,
         tenant_id=tenant_id,
@@ -194,8 +203,8 @@ async def credit_recharge(
         record_type="recharge",
         order_no=order_no,
         remark=remark,
-            is_sandbox=is_sandbox,
-            lock=lock,
+        is_sandbox=is_sandbox,
+        lock=lock,
     )
 
 async def reverse_recharge(
@@ -212,6 +221,10 @@ async def reverse_recharge(
     幂等键：REV-<order_no> 已写过 refund 流水则直接返回当前余额。
     """
     rev_no = f"REV-{order_no}"
+    # 冲正流水沙箱标记必须跟随原单, 不能写死
+    orig_sb = await db.scalar(
+        select(RechargeOrder.is_sandbox).where(RechargeOrder.order_no == order_no)
+    )
     exist = await db.scalar(
         select(WalletRecord.id).where(
             WalletRecord.relate_order_no == rev_no,
@@ -230,7 +243,7 @@ async def reverse_recharge(
         record_type="refund",
         order_no=rev_no,
         remark=f"{reason}（原单 {order_no}）",
-        is_sandbox=False,
+        is_sandbox=bool(orig_sb),
         lock=False,
         allow_negative=True,
     )
